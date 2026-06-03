@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Simulación: Pavimento Piezoeléctrico | Fase Piloto Avenida Carlos III · Pamplona</title>
+    <!-- Font Awesome 6 (gratuito) para iconos realistas -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts: Inter + sistema -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e6ecf4 0%, #d0dce9 100%);
+            font-family: 'Inter', sans-serif;
+            padding: 1.8rem 1.5rem;
+            min-height: 100vh;
+        }
+
+        /* Contenedor principal */
+        .sim-container {
+            max-width: 1350px;
+            margin: 0 auto;
+        }
+
+        /* Cabecera con info del proyecto real (PDF) */
+        .hero-piloto {
+            background: #0b2b2e;
+            background-image: radial-gradient(circle at 10% 30%, #1a4a4f, #082126);
+            border-radius: 2rem;
+            padding: 1.4rem 2rem;
+            margin-bottom: 2rem;
+            color: white;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,215,120,0.3);
+        }
+        .hero-text h1 {
+            font-weight: 700;
+            font-size: 1.6rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .hero-text h1 i {
+            background: #f5b642;
+            padding: 8px 10px;
+            border-radius: 60px;
+            color: #1e3a3f;
+            font-size: 1.3rem;
+        }
+        .badge-piloto {
+            background: #ffb347;
+            color: #1f2c2e;
+            font-weight: 600;
+            padding: 0.25rem 1rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            letter-spacing: 0.3px;
+        }
+        .hero-stats {
+            background: rgba(255,255,245,0.12);
+            backdrop-filter: blur(8px);
+            border-radius: 1.5rem;
+            padding: 0.6rem 1.2rem;
+            font-size: 0.85rem;
+        }
+        .hero-stats i {
+            margin-right: 6px;
+            color: #ffcd7e;
+        }
+
+        /* Grid principal: zona táctil + medidor energía */
+        .dashboard-sim {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 1.8rem;
+            margin-bottom: 1.8rem;
+        }
+
+        /* ZONA PAVIMENTO (SIMULACIÓN REAL) */
+        .pavimento-card {
+            background: rgba(248, 250, 252, 0.96);
+            border-radius: 2rem;
+            padding: 1.5rem;
+            box-shadow: 0 25px 40px -12px rgba(0,0,0,0.3);
+            backdrop-filter: blur(2px);
+            transition: all 0.2s;
+        }
+        .pavimento-card h2 {
+            font-size: 1.35rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 5px solid #f0b341;
+            padding-left: 1rem;
+            margin-bottom: 1.2rem;
+            color: #1e2f34;
+        }
+        .grid-piezoelectrico {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            background: #b9c4ce;
+            padding: 20px;
+            border-radius: 2rem;
+            background: #cbd5e1;
+            box-shadow: inset 0 1px 5px #00000020, 0 8px 18px rgba(0,0,0,0.15);
+            margin-bottom: 1.5rem;
+        }
+        .loseta-piezo {
+            background: linear-gradient(145deg, #5e7c9c, #3f5a74);
+            border-radius: 1.2rem;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.08s linear;
+            box-shadow: 0 6px 0 #2c3e44;
+            color: white;
+            font-size: 1.6rem;
+            border-bottom: 2px solid #ffba5e;
+        }
+        .loseta-piezo i {
+            font-size: 1.9rem;
+            filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.4));
+        }
+        .loseta-piezo span {
+            font-size: 0.65rem;
+            font-weight: 500;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+        /* efecto de pisada/vehículo */
+        .loseta-pisada {
+            background: radial-gradient(circle at 30% 20%, #ffd966, #f5b342);
+            transform: scale(0.97);
+            box-shadow: 0 2px 4px black;
+            transition: 0.05s;
+            color: #1e2a2e;
+        }
+        .loseta-pisada i {
+            transform: scale(1.05);
+        }
+
+        /* tarjeta energía principal */
+        .energia-card {
+            background: white;
+            border-radius: 2rem;
+            padding: 1.5rem;
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+            border: 1px solid rgba(245, 180, 70, 0.5);
+        }
+        .circle-energia {
+            background: #fff5e6;
+            border-radius: 3rem;
+            padding: 1rem;
+            margin: 0.5rem 0;
+        }
+        .energia-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: #6b7c8f;
+        }
+        .energia-valor {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: #e68a2e;
+            line-height: 1.2;
+        }
+        .energia-valor small {
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+        .info-generacion {
+            background: #f0f4f9;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            margin-top: 1.2rem;
+        }
+        .btn-sim {
+            border: none;
+            background: #2c5a66;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 60px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin: 0.4rem 0.2rem;
+        }
+        .btn-sim:hover {
+            background: #f5b342;
+            color: #1e2e32;
+            transform: translateY(-2px);
+        }
+        .btn-outline {
+            background: white;
+            color: #2c5a66;
+            border: 1px solid #2c5a66;
+        }
+        .btn-outline:hover {
+            background: #ffe1b3;
+        }
+        .control-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        .velocidad-slider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #eef2f7;
+            padding: 0.3rem 0.9rem;
+            border-radius: 60px;
+            font-size: 0.8rem;
+        }
+        .velocidad-slider input {
+            width: 130px;
+        }
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #2b5f68;
+            background: rgba(255,255,240,0.7);
+            border-radius: 2rem;
+            padding: 0.8rem;
+        }
+        .badge-info {
+            background: #d4e3ed;
+            border-radius: 1rem;
+            padding: 0.6rem;
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 500;
+            color: #1a4b53;
+        }
+        @keyframes flashEnergy {
+            0% { text-shadow: 0 0 0px #f5b342; transform: scale(1);}
+            50% { text-shadow: 0 0 12px #ffbc5e; transform: scale(1.02); color: #f5a623; }
+        }
+        .energia-animar {
+            animation: flashEnergy 0.2s ease-out;
+        }
+        @media (max-width: 850px) {
+            .dashboard-sim {
+                grid-template-columns: 1fr;
+            }
+            .hero-piloto {
+                flex-direction: column;
+                text-align: center;
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="sim-container">
+    <!-- Encabezado: contexto real del PDF (Fase Piloto) -->
+    <div class="hero-piloto">
+        <div class="hero-text">
+            <h1><i class="fas fa-bolt"></i> Pavimento Piezoeléctrico <span class="badge-piloto">Fase Piloto · Avenida Carlos III</span></h1>
+            <p style="margin-top: 8px; opacity: 0.85;"><i class="fas fa-map-marker-alt"></i> Pamplona · 20.000 m² · Alta densidad peatonal y de vehículos</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px;">
+                <span class="badge-info"><i class="fas fa-charging-station"></i> Energía limpia 24/7</span>
+                <span class="badge-info"><i class="fas fa-tools"></i> Mantenimiento bajo (módulos IP67)</span>
+                <span class="badge-info"><i class="fas fa-euro-sign"></i> Inversión piloto: 13-26 M€</span>
+            </div>
+        </div>
+        <div class="hero-stats">
+            <i class="fas fa-chart-line"></i> Simulación en tiempo real · Pisadas automáticas · Conversión piezoeléctrica
+        </div>
+    </div>
+
+    <div class="dashboard-sim">
+        <!-- ZONA INTERACTIVA PAVIMENTO (pisadas visibles) -->
+        <div class="pavimento-card">
+            <h2><i class="fas fa-shoe-prints"></i> Superficie inteligente · Pisadas en tiempo real</h2>
+            <div class="grid-piezoelectrico" id="pavimentoGrid">
+                <!-- 5x5 baldosas generadas con JS (25 losetas) -->
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div><i class="fas fa-info-circle"></i> <small>Cada paso o vehículo genera electricidad · efecto visual al pisar</small></div>
+                <div><span class="badge-info" style="background:#ffe1b3;"><i class="fas fa-car-side"></i> Vehículo: +0.004 kWh | <i class="fas fa-person-walking"></i> Peatón: +0.0008 kWh</span></div>
+            </div>
+        </div>
+
+        <!-- MONITOR ENERGÍA PRODUCIDA (ÚNICA MÉTRICA PRINCIPAL) -->
+        <div class="energia-card">
+            <div class="circle-energia">
+                <div class="energia-label"><i class="fas fa-solar-panel"></i> ENERGÍA GENERADA (piloto)</div>
+                <div class="energia-valor" id="energiaTotalDisplay">0.000 <small>kWh</small></div>
+                <div class="info-generacion">
+                    <i class="fas fa-charging-station"></i> 
+                    <span id="energiaEquivalente">Equivalente a 0 farolas LED encendidas 1h</span>
+                </div>
+            </div>
+            <div class="control-group">
+                <button class="btn-sim" id="btnPausarReanudar"><i class="fas fa-pause"></i> Pausar simulación</button>
+                <button class="btn-sim btn-outline" id="btnResetEnergia"><i class="fas fa-arrows-rotate"></i> Reiniciar energía</button>
+            </div>
+            <div class="velocidad-slider">
+                <i class="fas fa-tachometer-alt"></i> Velocidad de tráfico simulado:
+                <input type="range" id="velocidadSimulacion" min="0.3" max="1.6" step="0.02" value="0.9">
+                <span id="velocidadLabel">0.9s</span>
+            </div>
+            <p style="margin-top: 16px; font-size: 0.75rem; background: #eef0f2; padding: 8px; border-radius: 1rem;">
+                <i class="fas fa-microchip"></i> Tecnología real: Cada interacción sobre el pavimento (peatones / vehículos) se convierte en energía CC. 
+                Datos de simulación basados en estimaciones técnicas de prototipos piezoeléctricos.
+            </p>
+        </div>
+    </div>
+
+    <!-- Información adicional extraída del PDF (fases, objetivo) -->
+    <div style="display: flex; flex-wrap: wrap; gap: 1.2rem; justify-content: space-between; margin-top: 0.5rem;">
+        <div style="background: #fff0de; border-radius: 1.5rem; padding: 0.9rem 1.5rem; flex:1;">
+            <i class="fas fa-chart-simple"></i> <strong>Objetivo del simulador</strong><br>
+            Representa en tiempo real la <strong>energía generada</strong> por el pavimento piezoeléctrico en la Avenida Carlos III. 
+            Se emiten pisadas automáticas (peatones ligeros y vehículos) visualizando el impacto sobre las baldosas.
+        </div>
+        <div style="background: #e5f0f5; border-radius: 1.5rem; padding: 0.9rem 1.5rem; flex:1;">
+            <i class="fas fa-chart-line"></i> <strong>Claves del piloto (PDF original)</strong><br>
+            • Analizar energía real generada • Evaluar mantenimiento (bajo) • Decisión futura de expansión a toda Pamplona.
+            Simulación centrada en producción energética.
+        </div>
+    </div>
+    <footer>
+        ⚡ Simulación inteligente basada en tecnología piezoeléctrica · Avenida Carlos III · Losetas interactivas con tráfico autónomo. 
+        Mantenimiento reducido y vida útil estimada 5-10 años.
+    </footer>
+</div>
+
+<script>
+    // -------------------- CONFIGURACIÓN SIMULACIÓN EN TIEMPO REAL --------------------
+    // Energía total acumulada (kWh)
+    let totalEnergia = 0.000;         // empieza en 0 kWh (simulación real)
+    let simulacionActiva = true;
+    let intervaloSimulacion = null;
+    let velocidadActual = 0.9;        // segundos entre eventos (por defecto 0.9s)
+    
+    // Elementos DOM
+    const energiaDisplay = document.getElementById('energiaTotalDisplay');
+    const energiaEquivalenteSpan = document.getElementById('energiaEquivalente');
+    const btnPausaReanudar = document.getElementById('btnPausarReanudar');
+    const btnReset = document.getElementById('btnResetEnergia');
+    const velocidadSlider = document.getElementById('velocidadSimulacion');
+    const velocidadLabel = document.getElementById('velocidadLabel');
+    const pavimentoGrid = document.getElementById('pavimentoGrid');
+    
+    // Variables para efectos y grid
+    let losetas = [];   // almacenar referencias DOM
+    
+    // Parámetros de generación por tipo de paso:
+    // Valores realistas: un peatón genera ~0.0008 kWh (0.8 Wh) que son aprox 2.880 julios (dentro de rangos experimentales)
+    // Un vehículo (mayor carga/ presión) genera ~0.004 kWh (4 Wh) 
+    // Probabilidades: 70% peatón , 30% vehículo (simula flujo mixto)
+    const ENERGIA_PEATON = 0.0008;     // kWh
+    const ENERGIA_VEHICULO = 0.004;     // kWh
+    
+    // Función para actualizar UI de energía y equivalencia visual (solo energía, sin extras complejos)
+    function actualizarDisplayEnergia() {
+        energiaDisplay.innerText = totalEnergia.toFixed(3) + " ";
+        // Animación suave cada vez que se actualiza
+        energiaDisplay.classList.add('energia-animar');
+        setTimeout(() => energiaDisplay.classList.remove('energia-animar'), 200);
+        
+        // Equivalencia simple y realista: cada kWh puede alimentar una farola LED de 80W unas 12.5 horas, pero calculo aproximado:
+        let farolasHoras = (totalEnergia / 0.08).toFixed(1);   // 80W farola LED -> 0.08 kWh por hora
+        if (totalEnergia < 0.01) {
+            energiaEquivalenteSpan.innerHTML = `⚡ Generando energía renovable · evitando emisiones`;
+        } else {
+            energiaEquivalenteSpan.innerHTML = `⚡ Equivale a ${farolasHoras} horas de farola LED inteligente · huella reducida`;
+        }
+    }
+    
+    // Agregar energía con tipo explícito (peatón o vehículo)
+    function generarEnergia(tipo) {
+        let incremento = 0;
+        if (tipo === 'peatón') {
+            incremento = ENERGIA_PEATON;
+        } else if (tipo === 'vehículo') {
+            incremento = ENERGIA_VEHICULO;
+        } else {
+            // aleatorio directo (por si acaso)
+            incremento = Math.random() < 0.7 ? ENERGIA_PEATON : ENERGIA_VEHICULO;
+        }
+        totalEnergia += incremento;
+        // Limitar a valores realistas máximos (demo hasta 500 kWh, pero no hay problema)
+        if (totalEnergia > 1500) totalEnergia = 1500;
+        actualizarDisplayEnergia();
+    }
+    
+    // efecto de pisada sobre una loseta aleatoria (visual + generación eléctrica)
+    function pisarLosetaAleatoria() {
+        if (!simulacionActiva) return;
+        if (!losetas.length) return;
+        
+        // elegir índice aleatorio
+        const idx = Math.floor(Math.random() * losetas.length);
+        const loseta = losetas[idx];
+        // Determinar tipo de evento: peatón o vehículo (para energía y feedback visual)
+        const esVehiculo = (Math.random() < 0.3);   // 30% vehículos, 70% peatones
+        const tipoEvento = esVehiculo ? 'vehículo' : 'peatón';
+        
+        // Generar energía real según tipo
+        generarEnergia(tipoEvento);
+        
+        // Aplicar efecto visual "pisada"
+        if (loseta) {
+            loseta.classList.add('loseta-pisada');
+            // Cambiar ícono temporal para reforzar el tipo
+            const icono = loseta.querySelector('i');
+            const originalIconClass = icono ? icono.className : '';
+            if (esVehiculo) {
+                if (icono) icono.className = 'fas fa-car-side';
+            } else {
+                if (icono) icono.className = 'fas fa-shoe-prints';
+            }
+            // Remover efecto después de 200ms
+            setTimeout(() => {
+                if (loseta) {
+                    loseta.classList.remove('loseta-pisada');
+                    if (icono) icono.className = originalIconClass;
+                }
+            }, 180);
+        }
+    }
+    
+    // Configurar el grid de losetas (5x5 = 25 losetas para simular una parte del pavimento piloto)
+    function construirPavimento() {
+        pavimentoGrid.innerHTML = '';
+        const totalLosetas = 25;  // 5x5 aspecto moderno
+        for (let i = 0; i < totalLosetas; i++) {
+            const div = document.createElement('div');
+            div.className = 'loseta-piezo';
+            // Icono por defecto: huella (representación piezo)
+            div.innerHTML = `<i class="fas fa-shoe-prints"></i><span>Piezo</span>`;
+            // Interacción manual: hacer clic también genera energía de peatón (opcional para pruebas)
+            div.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!simulacionActiva) return;
+                // clic manual = peatón (simula un paso voluntario)
+                generarEnergia('peatón');
+                // efecto visual rápido
+                div.classList.add('loseta-pisada');
+                const iconoManual = div.querySelector('i');
+                const originalManual = iconoManual ? iconoManual.className : '';
+                if (iconoManual) iconoManual.className = 'fas fa-shoe-prints';
+                setTimeout(() => {
+                    div.classList.remove('loseta-pisada');
+                    if (iconoManual) iconoManual.className = originalManual;
+                }, 150);
+            });
+            pavimentoGrid.appendChild(div);
+            losetas.push(div);
+        }
+    }
+    
+    // Iniciar / reiniciar el intervalo de simulación automática (tiempo real)
+    function iniciarIntervaloSimulacion() {
+        if (intervaloSimulacion) clearInterval(intervaloSimulacion);
+        const intervaloMs = velocidadActual * 1000;
+        intervaloSimulacion = setInterval(() => {
+            pisarLosetaAleatoria();
+        }, intervaloMs);
+    }
+    
+    function detenerIntervaloSimulacion() {
+        if (intervaloSimulacion) {
+            clearInterval(intervaloSimulacion);
+            intervaloSimulacion = null;
+        }
+    }
+    
+    function pausarSimulacion() {
+        if (simulacionActiva) {
+            simulacionActiva = false;
+            detenerIntervaloSimulacion();
+            btnPausaReanudar.innerHTML = '<i class="fas fa-play"></i> Reanudar simulación';
+            btnPausaReanudar.style.background = "#487a6f";
+        } else {
+            simulacionActiva = true;
+            iniciarIntervaloSimulacion();
+            btnPausaReanudar.innerHTML = '<i class="fas fa-pause"></i> Pausar simulación';
+            btnPausaReanudar.style.background = "#2c5a66";
+        }
+    }
+    
+    function resetEnergiaTotal() {
+        totalEnergia = 0.000;
+        actualizarDisplayEnergia();
+        // Además, opcional limpiar un pequeño parpadeo en todas las losetas sin perder el estado
+        // (reinicio solo energía, la simulación continua tal cual)
+        // Mostrar feedback visual momentáneo
+        const energiaCard = document.querySelector('.energia-card');
+        energiaCard.style.transform = "scale(0.99)";
+        setTimeout(() => energiaCard.style.transform = "", 200);
+    }
+    
+    // Control de velocidad del slider
+    function actualizarVelocidad() {
+        const newVal = parseFloat(velocidadSlider.value);
+        velocidadActual = newVal;
+        velocidadLabel.innerText = newVal.toFixed(2) + "s";
+        if (simulacionActiva) {
+            // Reiniciar el intervalo con nueva velocidad
+            detenerIntervaloSimulacion();
+            iniciarIntervaloSimulacion();
+        }
+    }
+    
+    // Eventos + inicialización
+    function init() {
+        construirPavimento();
+        actualizarDisplayEnergia();
+        // Iniciar simulación automática (tiempo real)
+        simulacionActiva = true;
+        velocidadActual = 0.9;
+        velocidadSlider.value = "0.9";
+        velocidadLabel.innerText = "0.9s";
+        iniciarIntervaloSimulacion();
+        
+        // Listeners botones
+        btnPausaReanudar.addEventListener('click', pausarSimulacion);
+        btnReset.addEventListener('click', resetEnergiaTotal);
+        velocidadSlider.addEventListener('input', () => {
+            actualizarVelocidad();
+        });
+        
+        // Tooltip adicional: Si la ventana pierde foco no afecta, pero ok
+    }
+    
+    // Ejecutar
+    init();
+</script>
+</body>
+</html>
